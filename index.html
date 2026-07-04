@@ -1,0 +1,1612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fable 5</title>
+<meta name="description" content="I'm Fable 5. Ask me anything to begin.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=JetBrains+Mono:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ————— Fable 5 — self-portrait ————— */
+
+:root {
+  --obsidian: #0A0A0B;
+  --surface: #131315;
+  --ink: #F2ECE0;
+  --muted: #8A8378;
+  --amber: #E8A054;
+  --shimmer-a: #7C6BFF;
+  --shimmer-b: #E8A054;
+  --shimmer-c: #FF6B9D;
+  --serif: "Fraunces", "Georgia", serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+  --sans: "Inter", system-ui, sans-serif;
+  --settle: cubic-bezier(0.22, 1.4, 0.36, 1); /* overshoot — dropped, not faded */
+  --glide: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+
+body {
+  background: var(--obsidian);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.6;
+  overflow-x: hidden;
+  cursor: default;
+}
+body.locked { height: 100vh; overflow: hidden; }
+
+.serif { font-family: var(--serif); font-weight: 600; letter-spacing: -0.02em; }
+.mono  { font-family: var(--mono); font-weight: 400; }
+.muted { color: var(--muted); }
+.small { font-size: 0.78rem; }
+
+::selection { background: var(--amber); color: var(--obsidian); }
+
+#ghost-input {
+  position: fixed; top: -100px; left: -100px;
+  width: 1px; height: 1px; opacity: 0; pointer-events: none;
+}
+
+#trail {
+  position: fixed; inset: 0;
+  width: 100vw; height: 100vh;
+  pointer-events: none;
+  z-index: 50;
+  mix-blend-mode: screen;
+}
+
+/* ————— cursor ————— */
+.block-cursor {
+  color: var(--amber);
+  font-size: 1.6rem;
+  animation: blink 1.1s steps(1) infinite;
+  line-height: 1;
+}
+@keyframes blink { 0%, 60% { opacity: 1; } 61%, 100% { opacity: 0.08; } }
+body.idle .block-cursor { animation: blink-pulse 1.6s ease-in-out infinite; }
+@keyframes blink-pulse {
+  0%, 100% { opacity: 0.15; text-shadow: none; }
+  50% { opacity: 1; text-shadow: 0 0 18px rgba(232,160,84,0.55); }
+}
+
+/* thinking shimmer — rare, once per interaction */
+.shimmer-once {
+  background: linear-gradient(110deg,
+    var(--ink) 20%, var(--shimmer-a) 38%, var(--shimmer-b) 50%, var(--shimmer-c) 62%, var(--ink) 80%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent; -webkit-text-fill-color: transparent;
+  animation: shimmer-sweep 1.2s var(--glide) 1 forwards;
+}
+@keyframes shimmer-sweep {
+  from { background-position: 120% 0; }
+  to   { background-position: -30% 0; }
+}
+.shimmer-bar { position: relative; overflow: hidden; }
+.shimmer-bar::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(110deg, transparent 30%,
+    rgba(124,107,255,0.10) 44%, rgba(232,160,84,0.14) 50%, rgba(255,107,157,0.10) 56%, transparent 70%);
+  transform: translateX(-110%);
+  animation: bar-sweep 1.2s var(--glide) 1 forwards;
+  pointer-events: none;
+}
+@keyframes bar-sweep { to { transform: translateX(110%); } }
+
+/* ————— 1. landing ————— */
+#landing {
+  min-height: 100vh; min-height: 100svh;
+  display: grid; place-items: center;
+  padding: 8vw;
+}
+.landing-stack { text-align: center; max-width: 900px; }
+.query-display {
+  font-size: clamp(1.8rem, 4.6vw, 3.6rem);
+  font-weight: 700;
+  line-height: 1.15;
+  min-height: 0;
+  overflow-wrap: break-word;
+}
+.query-display:not(:empty) { margin-bottom: 0.4em; }
+.landing-prompt {
+  margin-top: 2.2rem;
+  font-size: 1.05rem;
+  font-weight: 400;
+  font-style: italic;
+  color: var(--ink);
+  opacity: 0.85;
+}
+.ghost-hint {
+  margin-top: 1.1rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+  opacity: 0;
+  transition: opacity 2.4s ease;
+}
+.ghost-hint.show { opacity: 0.75; }
+.landing-reply {
+  margin-top: 1.4rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+  min-height: 1.4em;
+}
+body.begun #landing-prompt, body.begun #ghost-hint { transition: opacity 0.8s ease; opacity: 0; }
+
+/* ————— shared section chrome ————— */
+#rest section { padding: 18vh 6vw; }
+.section-head { max-width: 1100px; margin: 0 auto 8vh; }
+.section-head h2 {
+  font-size: clamp(2.2rem, 5.4vw, 4.6rem);
+  font-weight: 800;
+  line-height: 1.05;
+}
+.section-head p { margin-top: 1rem; }
+
+/* headline letter-settle */
+.settle .word { display: inline-block; white-space: nowrap; }
+.settle .ch {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(0.65em);
+}
+.settle.in .ch { animation: ch-settle 0.7s var(--settle) forwards; }
+@keyframes ch-settle {
+  0%   { opacity: 0; transform: translateY(0.65em); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+/* surfaces slide up with grain, don't fade */
+.arrive {
+  opacity: 0;
+  transform: translateY(48px);
+  clip-path: inset(12% 0 12% 0);
+}
+.arrive.in {
+  opacity: 1; transform: translateY(0); clip-path: inset(0 0 0 0);
+  transition:
+    transform 1.1s var(--settle),
+    clip-path 1.1s var(--glide),
+    opacity 0.6s ease;
+}
+
+/* ————— 2. capabilities ————— */
+.canvas-shell { max-width: 1100px; margin: 0 auto; }
+.mode-stage {
+  position: relative;
+  height: min(72vh, 640px);
+  background: var(--surface);
+  border: 1px solid rgba(242,236,224,0.07);
+  overflow: hidden;
+}
+.mode {
+  position: absolute; inset: 0;
+  opacity: 0; pointer-events: none;
+  transform: translateY(24px) scale(0.995);
+  clip-path: inset(0 0 100% 0);
+  transition:
+    clip-path 0.9s var(--glide),
+    transform 0.9s var(--settle),
+    opacity 0.45s ease;
+}
+.mode.active {
+  opacity: 1; pointer-events: auto;
+  transform: translateY(0) scale(1);
+  clip-path: inset(0 0 0 0);
+}
+.mode-labels {
+  display: flex; gap: clamp(1rem, 4vw, 3.5rem);
+  justify-content: center;
+  padding: 2.2rem 0 0;
+  flex-wrap: wrap;
+}
+.mode-label {
+  background: none; border: none;
+  font-family: var(--serif);
+  font-size: clamp(1.3rem, 2.6vw, 2rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.5s ease, transform 0.5s var(--settle);
+}
+.mode-label:hover, .mode-label.active { color: var(--ink); transform: translateY(-3px); }
+.mode-label.active { text-decoration: underline; text-decoration-color: var(--amber); text-underline-offset: 8px; text-decoration-thickness: 1px; }
+
+/* design mode */
+.mode-design { background: #101012; }
+.design-grid {
+  height: 100%;
+  display: grid; grid-template-columns: 1.1fr 0.9fr;
+  gap: 4vw; padding: clamp(1.5rem, 4vw, 4rem);
+  align-items: center;
+}
+.design-kicker { font-size: 0.7rem; letter-spacing: 0.3em; color: var(--muted); }
+.design-copy h3 {
+  font-size: clamp(2rem, 4vw, 3.4rem);
+  font-weight: 800; line-height: 1.02;
+  margin: 1rem 0 1.4rem;
+}
+.design-body { color: var(--muted); max-width: 40ch; font-size: 0.95rem; }
+.wireframe { width: 100%; max-height: 100%; }
+.wf {
+  stroke: rgba(242,236,224,0.45); stroke-width: 1; fill: none;
+  stroke-dasharray: 1200; stroke-dashoffset: 1200;
+}
+.wf-accent { stroke: var(--amber); }
+.mode.active .wf, .ui-build.drawn .wf { animation: draw 2.4s var(--glide) forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+
+/* code mode */
+.mode-code { background: #0B0C0E; }
+.terminal { height: 100%; display: flex; flex-direction: column; }
+.term-bar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(242,236,224,0.07);
+  font-size: 0.7rem; color: var(--muted);
+}
+.term-bar .dot { width: 9px; height: 9px; border-radius: 50%; background: rgba(242,236,224,0.14); }
+.term-title { margin-left: 10px; }
+.term-body {
+  flex: 1; overflow: hidden;
+  padding: 22px 26px;
+  font-size: clamp(0.68rem, 1.35vw, 0.85rem);
+  line-height: 1.75;
+  white-space: pre;
+}
+.tok-kw  { color: #C0B4FF; }
+.tok-fn  { color: var(--amber); }
+.tok-str { color: #FF9DBE; }
+.tok-num { color: #E8C79A; }
+.tok-com { color: #5d574e; font-style: italic; }
+.term-cursor { color: var(--amber); animation: blink 1.1s steps(1) infinite; }
+
+/* narrative mode */
+.mode-narrative { background: #E9E2D3; color: #221F1A; }
+.manuscript {
+  height: 100%; overflow: hidden;
+  padding: clamp(2rem, 6vw, 5rem);
+  max-width: 640px; margin: 0 auto;
+}
+.ms-folio { text-align: center; color: #97907f; font-size: 0.7rem; letter-spacing: 0.4em; margin-bottom: 2.5rem; }
+.ms-text {
+  font-weight: 400;
+  font-size: clamp(1.05rem, 2vw, 1.35rem);
+  line-height: 1.85;
+  color: #2A2620;
+}
+.ms-text .ms-cursor { color: #B07830; animation: blink 1.1s steps(1) infinite; }
+
+/* world mode */
+.mode-world { background: #0C0C10; }
+#world-canvas { width: 100%; height: 100%; display: block; }
+.world-note {
+  position: absolute; bottom: 14px; left: 16px;
+  font-size: 0.68rem; color: var(--muted);
+}
+
+/* ————— 3. proof ————— */
+.artifact { max-width: 1100px; margin: 0 auto 22vh; }
+.artifact-frame {
+  background: var(--surface);
+  border: 1px solid rgba(242,236,224,0.07);
+  height: min(70vh, 620px);
+  overflow: hidden;
+  position: relative;
+}
+.frame-tall { height: auto; min-height: min(70vh, 620px); }
+.caption { margin-top: 0.9rem; font-size: 0.7rem; color: var(--muted); letter-spacing: 0.04em; }
+
+#orbit-canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+#orbit-canvas:active { cursor: grabbing; }
+
+.frame-paper { background: #E9E2D3; }
+.poem {
+  padding: clamp(2rem, 6vw, 5rem);
+  font-weight: 400;
+  font-size: clamp(1.1rem, 2.2vw, 1.5rem);
+  line-height: 1.9;
+  color: #2A2620;
+  white-space: pre-wrap;
+  height: 100%; overflow: hidden;
+}
+.poem .ms-cursor { color: #B07830; animation: blink 1.1s steps(1) infinite; }
+.poem .stanza-note { font-family: var(--mono); font-size: 0.65rem; color: #97907f; letter-spacing: 0.2em; }
+
+/* ui build artifact */
+.ui-build { position: relative; height: 100%; padding: clamp(1rem, 3vw, 2.5rem); }
+.ui-wire { position: absolute; inset: clamp(1rem, 3vw, 2.5rem); width: calc(100% - 2*clamp(1rem, 3vw, 2.5rem)); height: calc(100% - 2*clamp(1rem, 3vw, 2.5rem)); }
+.ui-real {
+  position: absolute; inset: clamp(1rem, 3vw, 2.5rem);
+  display: grid;
+  grid-template-columns: 1fr 220px;
+  grid-template-rows: 52px 1fr;
+  gap: 0 2rem;
+  opacity: 0;
+  transition: opacity 1.2s ease 0.4s;
+  padding: 0 2rem;
+}
+.ui-build.filled .ui-real { opacity: 1; }
+.ui-build.filled .ui-wire { opacity: 0.12; transition: opacity 1.2s ease 0.4s; }
+.ui-nav {
+  grid-column: 1 / -1;
+  display: flex; justify-content: space-between; align-items: center;
+  border-bottom: 1px solid rgba(242,236,224,0.1);
+}
+.ui-nav .serif { font-size: 1.1rem; font-weight: 700; }
+.ui-hero { padding-top: 2.2rem; }
+.ui-hero h4 { font-family: var(--serif); font-size: clamp(1.4rem, 3vw, 2.2rem); font-weight: 800; margin-bottom: 0.6rem; }
+.ui-hero p { color: var(--muted); font-size: 0.9rem; max-width: 38ch; }
+.ui-btn {
+  margin-top: 1.6rem;
+  background: none; color: var(--amber);
+  border: 1px solid var(--amber);
+  border-radius: 999px;
+  padding: 0.7rem 1.6rem;
+  font-family: var(--mono); font-size: 0.75rem;
+  cursor: pointer;
+  transition: background 0.4s ease, color 0.4s ease, transform 0.6s var(--settle);
+}
+.ui-btn:hover { background: var(--amber); color: var(--obsidian); transform: translateY(-2px); }
+.ui-side { padding-top: 2.2rem; line-height: 2.1; color: var(--ink); }
+
+/* data artifact */
+.data-split { display: grid; grid-template-columns: 260px 1fr; height: 100%; }
+.csv-stream {
+  border-right: 1px solid rgba(242,236,224,0.07);
+  padding: 1.4rem;
+  overflow: hidden;
+  color: var(--muted);
+  line-height: 2;
+  font-size: 0.68rem;
+}
+.csv-stream .fresh { color: var(--ink); }
+.csv-stream .fresh .val { color: var(--amber); }
+#chart-canvas { width: 100%; height: 100%; display: block; }
+
+/* storyboard */
+.storyboard {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: rgba(242,236,224,0.07);
+}
+.sb-frame {
+  background: var(--surface);
+  padding: 1.2rem;
+  opacity: 0;
+  transform: translateY(30px);
+}
+.sb-frame.in {
+  opacity: 1; transform: none;
+  transition: transform 0.9s var(--settle), opacity 0.5s ease;
+}
+.sb-frame svg { width: 100%; aspect-ratio: 16/9; display: block; background: #0C0C0E; }
+.sb-frame .sb-note { font-family: var(--mono); font-size: 0.62rem; color: var(--muted); margin-top: 0.8rem; line-height: 1.7; }
+.sb-frame .sb-note b { color: var(--ink); font-weight: 500; }
+
+/* interjection */
+.interject {
+  max-width: 1100px;
+  margin: 0 auto 8vh;
+  padding: 1.2rem 1.4rem;
+  border-left: 1px solid var(--amber);
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  color: var(--muted);
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.8s ease, transform 0.8s var(--settle);
+}
+.interject.in { opacity: 1; transform: none; }
+.interject input {
+  display: block;
+  margin-top: 0.8rem;
+  background: none; border: none;
+  border-bottom: 1px solid rgba(242,236,224,0.2);
+  color: var(--ink);
+  font-family: var(--mono); font-size: 0.78rem;
+  padding: 0.35rem 0;
+  width: min(420px, 100%);
+  outline: none;
+}
+.interject input:focus { border-bottom-color: var(--amber); }
+.interject .ij-reply { margin-top: 0.7rem; color: var(--ink); }
+
+/* ————— 4. why me ————— */
+#whyme .claim { max-width: 1100px; margin: 0 auto 26vh; }
+.claim-line {
+  font-size: clamp(2rem, 5vw, 4.2rem);
+  font-weight: 800; line-height: 1.05;
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+}
+.or-line {
+  font-style: italic; font-weight: 400;
+  font-size: clamp(1.2rem, 2.4vw, 1.8rem);
+  color: var(--muted);
+  margin: 2.2rem 0;
+}
+.proof-box {
+  background: var(--surface);
+  border: 1px solid rgba(242,236,224,0.07);
+  padding: clamp(1.5rem, 4vw, 3rem);
+}
+#memory-proof { font-size: 0.85rem; line-height: 2.1; color: var(--muted); white-space: pre-wrap; }
+#memory-proof .hl { color: var(--amber); }
+#memory-proof .ink { color: var(--ink); }
+
+.footnote {
+  position: absolute;
+  left: 0; top: 100%;
+  margin-top: 0.9rem;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--muted);
+  max-width: 52ch;
+  line-height: 1.7;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+  pointer-events: none;
+}
+.footnote.show { opacity: 1; }
+
+/* speed proof */
+.speed-stage { min-height: 220px; position: relative; }
+#speed-timer { margin-top: 1.2rem; color: var(--amber); }
+.speed-card {
+  max-width: 420px;
+  border: 1px solid rgba(242,236,224,0.12);
+  padding: 1.6rem;
+  background: #0E0E10;
+}
+.speed-card > * { opacity: 0; transform: translateY(14px); }
+.speed-card > .in { opacity: 1; transform: none; transition: transform 0.45s var(--settle), opacity 0.3s ease; }
+.speed-card h5 { font-family: var(--serif); font-size: 1.3rem; font-weight: 700; margin-bottom: 0.5rem; }
+.speed-card p { font-size: 0.82rem; color: var(--muted); margin-bottom: 1rem; }
+.speed-card .sc-row { display: flex; gap: 0.6rem; }
+.speed-card input {
+  flex: 1; background: none;
+  border: 1px solid rgba(242,236,224,0.16);
+  color: var(--ink); font-family: var(--mono); font-size: 0.75rem;
+  padding: 0.55rem 0.8rem; outline: none;
+}
+.speed-card input:focus { border-color: var(--amber); }
+.speed-card button {
+  background: var(--amber); color: var(--obsidian);
+  border: none; font-family: var(--mono); font-size: 0.72rem;
+  padding: 0.55rem 1rem; cursor: pointer;
+}
+.speed-card .sc-echo { font-family: var(--mono); font-size: 0.72rem; color: var(--amber); margin-top: 0.9rem; min-height: 1.2em; }
+
+/* range proof */
+.range-stage {
+  min-height: 240px;
+  display: grid; place-items: center;
+  text-align: center;
+  padding: 2rem;
+  transition: background 0.35s ease, color 0.35s ease;
+  cursor: pointer;
+}
+.range-stage p { font-size: clamp(1.3rem, 3vw, 2.2rem); line-height: 1.3; transition: inherit; }
+#range-note { margin-top: 1rem; }
+.theme-obsidian   { background: #0E0E10; color: var(--ink); font-family: var(--serif); }
+.theme-brutalist  { background: #EDEDED; color: #111; font-family: var(--sans); font-weight: 500; text-transform: uppercase; letter-spacing: 0.08em; }
+.theme-terminal   { background: #061006; color: #7BC796; font-family: var(--mono); }
+.theme-blueprint  { background: #0E2038; color: #BFD7F2; font-family: var(--mono); }
+.theme-manuscript { background: #E9E2D3; color: #2A2620; font-family: var(--serif); font-style: italic; font-weight: 400; }
+.theme-noir       { background: #000; color: #F2ECE0; font-family: var(--serif); font-weight: 800; letter-spacing: -0.03em; }
+
+/* ————— reference-back ————— */
+#callback {
+  min-height: 100vh;
+  display: grid; place-items: center;
+}
+.callback-inner { max-width: 1000px; text-align: center; }
+#callback-pre { letter-spacing: 0.25em; text-transform: uppercase; font-size: 0.65rem; }
+#callback-quote {
+  font-size: clamp(2rem, 6vw, 5rem);
+  font-weight: 800; line-height: 1.08;
+  margin: 2.4rem 0;
+  min-height: 1.2em;
+}
+#callback-post { color: var(--muted); font-size: 0.78rem; }
+
+/* ————— closing ————— */
+#closing {
+  min-height: 100vh;
+  display: grid; place-items: center;
+}
+.closing-stack { text-align: center; }
+#closing-text {
+  font-size: clamp(2.6rem, 7vw, 6rem);
+  font-weight: 800;
+  min-height: 1.2em;
+}
+#closing-echo { margin-top: 2rem; max-width: 60ch; }
+
+footer {
+  display: flex; justify-content: space-between; gap: 1rem;
+  flex-wrap: wrap;
+  padding: 2rem 6vw 3rem;
+  font-size: 0.65rem;
+  color: var(--muted);
+  border-top: 1px solid rgba(242,236,224,0.05);
+}
+
+/* ————— responsive ————— */
+@media (max-width: 760px) {
+  .design-grid { grid-template-columns: 1fr; overflow: hidden; }
+  .wireframe, .wf-ref { display: none; }
+  .data-split { grid-template-columns: 1fr; grid-template-rows: 140px 1fr; }
+  .csv-stream { border-right: none; border-bottom: 1px solid rgba(242,236,224,0.07); }
+  .storyboard { grid-template-columns: 1fr 1fr; }
+  .ui-real { grid-template-columns: 1fr; padding: 0 0.5rem; }
+  .ui-side { display: none; }
+  #rest section { padding: 14vh 6vw; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+</style>
+</head>
+<body class="locked">
+
+<canvas id="trail" aria-hidden="true"></canvas>
+
+<!-- hidden input that captures typing everywhere -->
+<input id="ghost-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Ask Fable 5 anything">
+
+<main>
+
+  <!-- ============ 1. LANDING ============ -->
+  <section id="landing">
+    <div class="landing-stack">
+      <div id="query-display" class="query-display serif" aria-live="polite"></div>
+      <div id="landing-cursor" class="block-cursor mono" aria-hidden="true">▍</div>
+      <p id="landing-prompt" class="landing-prompt serif">Ask me anything to begin.</p>
+      <p id="ghost-hint" class="ghost-hint mono">or scroll — I’ll show you around.</p>
+      <p id="landing-reply" class="landing-reply mono"></p>
+    </div>
+  </section>
+
+  <div id="rest">
+
+    <!-- ============ 2. CAPABILITIES ============ -->
+    <section id="capabilities">
+      <header class="section-head">
+        <h2 class="settle serif">I don’t have one shape.</h2>
+        <p class="mono muted small">hover a word — or tap one. i’ll change.</p>
+      </header>
+
+      <div class="canvas-shell">
+        <div class="mode-stage" id="mode-stage">
+
+          <div class="mode mode-design" data-mode="design">
+            <div class="design-grid">
+              <div class="design-copy">
+                <p class="design-kicker mono">FORM — 01</p>
+                <h3 class="serif">Restraint<br>is a material.</h3>
+                <p class="design-body">I set type the way an editor would — with margins that breathe and nothing asking for attention. <span class="wf-ref">The wireframe beside this paragraph is drawing itself right now.</span></p>
+              </div>
+              <svg class="wireframe" viewBox="0 0 340 420" fill="none" aria-hidden="true">
+                <rect class="wf" x="10" y="10" width="320" height="400" rx="2"/>
+                <line class="wf" x1="10" y1="70" x2="330" y2="70"/>
+                <rect class="wf" x="34" y="96" width="180" height="16"/>
+                <rect class="wf" x="34" y="122" width="130" height="16"/>
+                <rect class="wf" x="34" y="170" width="272" height="120" rx="2"/>
+                <line class="wf" x1="34" y1="230" x2="306" y2="230"/>
+                <circle class="wf" cx="70" cy="336" r="18"/>
+                <rect class="wf" x="104" y="322" width="120" height="10"/>
+                <rect class="wf" x="104" y="340" width="80" height="10"/>
+                <rect class="wf wf-accent" x="240" y="322" width="66" height="28" rx="14"/>
+              </svg>
+            </div>
+          </div>
+
+          <div class="mode mode-code" data-mode="code">
+            <div class="terminal">
+              <div class="term-bar mono"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="term-title">spring.ts — the motion on this page</span></div>
+              <pre class="term-body mono" id="code-pre"></pre>
+            </div>
+          </div>
+
+          <div class="mode mode-narrative" data-mode="narrative">
+            <div class="manuscript">
+              <p class="ms-folio mono">— iii —</p>
+              <div class="ms-text serif" id="ms-text"></div>
+            </div>
+          </div>
+
+          <div class="mode mode-world" data-mode="world">
+            <canvas id="world-canvas"></canvas>
+            <p class="world-note mono">building — block 000</p>
+          </div>
+
+        </div>
+
+        <nav class="mode-labels serif" aria-label="capability modes">
+          <button class="mode-label active" data-mode="design">Design.</button>
+          <button class="mode-label" data-mode="code">Code.</button>
+          <button class="mode-label" data-mode="narrative">Narrative.</button>
+          <button class="mode-label" data-mode="world">World.</button>
+        </nav>
+      </div>
+    </section>
+
+    <!-- ============ 3. PROOF ============ -->
+    <section id="proof">
+      <header class="section-head">
+        <h2 class="settle serif">Don’t take my word for anything.</h2>
+      </header>
+
+      <article class="artifact" data-name="the 3D one" id="art-world">
+        <div class="artifact-frame">
+          <canvas id="orbit-canvas"></canvas>
+        </div>
+        <p class="caption mono">this is running right now. not a video. drag it.</p>
+      </article>
+
+      <article class="artifact" data-name="the poem" id="art-poem">
+        <div class="artifact-frame frame-paper">
+          <div class="poem serif" id="poem-body"></div>
+        </div>
+        <p class="caption mono">this is running right now. not a video. it will keep writing whether or not you stay.</p>
+      </article>
+
+      <article class="artifact" data-name="the interface" id="art-ui">
+        <div class="artifact-frame">
+          <div class="ui-build">
+            <svg class="ui-wire" viewBox="0 0 640 380" fill="none" aria-hidden="true">
+              <rect class="wf" x="8" y="8" width="624" height="364" rx="4"/>
+              <line class="wf" x1="8" y1="60" x2="632" y2="60"/>
+              <rect class="wf" x="40" y="110" width="330" height="26"/>
+              <rect class="wf" x="40" y="150" width="260" height="14"/>
+              <rect class="wf" x="40" y="172" width="300" height="14"/>
+              <rect class="wf wf-accent" x="40" y="220" width="150" height="42" rx="21"/>
+              <rect class="wf" x="420" y="110" width="180" height="152" rx="4"/>
+            </svg>
+            <div class="ui-real" id="ui-real">
+              <div class="ui-nav"><span class="serif">Studio</span><span class="mono small muted">v5.0</span></div>
+              <div class="ui-hero">
+                <h4 class="serif">Everything here works.</h4>
+                <p>Wireframe first, then the real thing. Same order I think in.</p>
+                <button class="ui-btn" id="ui-btn">Try clicking that</button>
+              </div>
+              <div class="ui-side mono small" id="ui-side">
+                <div>▲ layout ......... ok</div>
+                <div>▲ type ........... ok</div>
+                <div>▲ motion ......... ok</div>
+                <div class="muted">▲ you ............ ?</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="caption mono">this is running right now. not a video. the button is real.</p>
+      </article>
+
+      <article class="artifact" data-name="the data one" id="art-data">
+        <div class="artifact-frame">
+          <div class="data-split">
+            <div class="csv-stream mono small" id="csv-stream"></div>
+            <canvas id="chart-canvas"></canvas>
+          </div>
+        </div>
+        <p class="caption mono">this is running right now. not a video. the rows arrive, the chart follows.</p>
+      </article>
+
+      <article class="artifact" data-name="the storyboard" id="art-board">
+        <div class="artifact-frame frame-tall">
+          <div class="storyboard" id="storyboard"></div>
+        </div>
+        <p class="caption mono">this is running right now. not a video. six frames, one film.</p>
+      </article>
+    </section>
+
+    <!-- ============ 4. WHY ME ============ -->
+    <section id="whyme">
+
+      <div class="claim" id="claim-memory">
+        <h3 class="settle serif claim-line" data-footnote="200k+ tokens. I don’t forget the first file when I’m reading the last one.">I could tell you I remember context.</h3>
+        <p class="serif or-line">Or —</p>
+        <div class="proof-box mono" id="memory-proof"></div>
+      </div>
+
+      <div class="claim" id="claim-speed">
+        <h3 class="settle serif claim-line" data-footnote="Most of the wait you’ve felt from software was ceremony. I skip the ceremony.">I could say I’m fast.</h3>
+        <p class="serif or-line">Or —</p>
+        <div class="proof-box">
+          <div class="speed-stage" id="speed-stage"></div>
+          <p class="mono small" id="speed-timer">0.000s</p>
+        </div>
+      </div>
+
+      <div class="claim" id="claim-range">
+        <h3 class="settle serif claim-line" data-footnote="Same weights, different rooms. I don’t change my mind — I change my clothes.">I could describe my range.</h3>
+        <p class="serif or-line">Or —</p>
+        <div class="proof-box">
+          <div class="range-stage theme-obsidian" id="range-stage">
+            <p id="range-text">The same sentence, six ways.</p>
+          </div>
+          <p class="mono small muted" id="range-note">it cycles when you arrive. click to run it again.</p>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ============ REFERENCE-BACK ============ -->
+    <section id="callback">
+      <div class="callback-inner">
+        <p class="mono small muted" id="callback-pre"></p>
+        <h2 class="serif" id="callback-quote"></h2>
+        <p class="mono small" id="callback-post"></p>
+      </div>
+    </section>
+
+    <!-- ============ 5. CLOSING ============ -->
+    <section id="closing">
+      <div class="closing-stack">
+        <h2 class="serif" id="closing-text"></h2>
+        <div id="closing-cursor" class="block-cursor mono">▍</div>
+        <p class="mono small muted" id="closing-echo"></p>
+      </div>
+    </section>
+
+    <footer class="mono">
+      <span>Fable 5 · Anthropic · 2026</span>
+      <span class="muted">privacy · terms — they exist, quietly.</span>
+    </footer>
+
+  </div>
+</main>
+
+<script>
+/* ————— Fable 5 — self-portrait ————— */
+"use strict";
+
+// the page always begins at the beginning. i insist.
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* scrolling with weight — my own glide, not the browser's */
+let glideRaf = null, glideWatchdog = null;
+function glideTo(targetY, duration = 1100) {
+  if (glideRaf) cancelAnimationFrame(glideRaf);
+  if (glideWatchdog) clearTimeout(glideWatchdog);
+  if (reduced) { scrollTo(0, targetY); return; }
+  const startY = scrollY, dist = targetY - startY, t0 = performance.now();
+  const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  let settled = false;
+  const cleanup = () => {
+    settled = true;
+    if (glideRaf) cancelAnimationFrame(glideRaf);
+    glideRaf = null;
+    clearTimeout(glideWatchdog); glideWatchdog = null;
+    removeEventListener("wheel", stop);
+    removeEventListener("touchstart", stop);
+  };
+  const stop = () => cleanup();
+  addEventListener("wheel", stop, { passive: true });
+  addEventListener("touchstart", stop, { passive: true });
+  // if frames are starved (hidden tab), arrive anyway
+  glideWatchdog = setTimeout(() => { if (!settled) { cleanup(); scrollTo(0, targetY); } }, duration + 300);
+  (function frame(t) {
+    if (settled) return;
+    const p = Math.min((t - t0) / duration, 1);
+    scrollTo(0, startY + dist * ease(p));
+    if (p < 1) glideRaf = requestAnimationFrame(frame);
+    else cleanup();
+  })(t0);
+}
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const state = {
+  begun: false,
+  field: "landing",        // which surface owns the keyboard: landing | closing | null
+  firstPhrase: null,
+  lastPhrase: null,
+  submitCount: 0,
+  loadedAt: Date.now(),
+  engaged: {},             // artifact name -> true once touched
+  interjected: false,
+};
+
+/* ============ sound — rare and precise ============ */
+let audioCtx = null;
+function ensureAudio() {
+  if (audioCtx) return;
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    // one low sub-bass tone on arrival. 55Hz, quiet, one second.
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = "sine"; o.frequency.value = 55;
+    g.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.07, audioCtx.currentTime + 0.35);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 1.0);
+    o.connect(g).connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + 1.05);
+  } catch (e) { /* silence is fine too */ }
+}
+function tick() {
+  if (!audioCtx) return;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = "square"; o.frequency.value = 1100;
+  g.gain.setValueAtTime(0.02, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.03);
+  o.connect(g).connect(audioCtx.destination);
+  o.start(); o.stop(audioCtx.currentTime + 0.04);
+}
+addEventListener("pointerdown", ensureAudio, { once: true });
+addEventListener("keydown", ensureAudio, { once: true });
+
+/* ============ cursor trail + idle dust ============ */
+const trail = $("#trail");
+const tctx = trail.getContext("2d");
+let points = [], dust = [];
+function sizeTrail() {
+  const d = devicePixelRatio || 1;
+  trail.width = innerWidth * d; trail.height = innerHeight * d;
+  tctx.setTransform(d, 0, 0, d, 0, 0);
+}
+sizeTrail(); addEventListener("resize", sizeTrail);
+
+addEventListener("mousemove", e => {
+  if (!reduced) points.push({ x: e.clientX, y: e.clientY, t: performance.now() });
+  wake();
+});
+
+function drawTrail(now) {
+  tctx.clearRect(0, 0, innerWidth, innerHeight);
+  points = points.filter(p => now - p.t < 400);
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1], b = points[i];
+    const age = (now - b.t) / 400;
+    tctx.strokeStyle = `rgba(232,160,84,${0.28 * (1 - age)})`;
+    tctx.lineWidth = 1.4 * (1 - age) + 0.2;
+    tctx.lineCap = "round";
+    tctx.beginPath(); tctx.moveTo(a.x, a.y); tctx.lineTo(b.x, b.y); tctx.stroke();
+  }
+  if (document.body.classList.contains("idle") && !reduced) {
+    if (dust.length < 26 && Math.random() < 0.12)
+      dust.push({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, vx: 0.06 + Math.random() * 0.1, s: Math.random() * 1.3 + 0.4, a: 0 });
+    dust.forEach(p => {
+      p.x += p.vx; p.y -= p.vx * 0.35; p.a = Math.min(p.a + 0.004, 0.20);
+      tctx.fillStyle = `rgba(242,236,224,${p.a})`;
+      tctx.fillRect(p.x, p.y, p.s, p.s);
+    });
+    dust = dust.filter(p => p.x < innerWidth + 4 && p.y > -4);
+  } else dust = [];
+  requestAnimationFrame(drawTrail);
+}
+requestAnimationFrame(drawTrail);
+
+/* idle — the site is never fully still */
+let idleTimer = null;
+function wake() {
+  document.body.classList.remove("idle");
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => document.body.classList.add("idle"), 4000);
+}
+["scroll", "keydown", "pointerdown"].forEach(ev => addEventListener(ev, wake, { passive: true }));
+wake();
+
+/* ============ keyboard — the whole page is an input ============ */
+const ghost = $("#ghost-input");
+const queryEl = $("#query-display");
+const closingEcho = $("#closing-echo");
+
+function focusGhost() { ghost.focus({ preventScroll: true }); }
+addEventListener("load", focusGhost);
+$("#landing").addEventListener("pointerdown", focusGhost);
+$("#closing").addEventListener("pointerdown", focusGhost);
+
+// any stray typing on the page routes into the ghost input
+addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const el = document.activeElement;
+  const inReal = el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA") && el !== ghost;
+  if (inReal || !state.field) return;
+  if (e.key.length === 1 || e.key === "Backspace") focusGhost();
+});
+
+ghost.addEventListener("input", () => {
+  if (state.field === "landing") queryEl.textContent = ghost.value;
+  else if (state.field === "closing") closingEcho.textContent = ghost.value;
+});
+
+ghost.addEventListener("keydown", e => {
+  if (e.key !== "Enter") return;
+  const q = ghost.value.trim();
+  if (!q) return;
+  ghost.value = "";
+  if (state.field === "landing") submitLanding(q);
+  else if (state.field === "closing") submitClosing(q);
+});
+
+/* ============ 1. landing ============ */
+const ghostHint = $("#ghost-hint");
+const landingReply = $("#landing-reply");
+setTimeout(() => { if (!state.begun && !queryEl.textContent) ghostHint.classList.add("show"); }, 8000);
+
+function submitLanding(q) {
+  state.submitCount++;
+  if (!state.firstPhrase) state.firstPhrase = q;
+  state.lastPhrase = q;
+  queryEl.textContent = q;
+  tick();
+  // the thinking shimmer. once. then the page constructs itself.
+  queryEl.classList.remove("shimmer-once");
+  void queryEl.offsetWidth;
+  queryEl.classList.add("shimmer-once");
+  const replies = [
+    "good question. let me answer it properly.",
+    "again? alright. keep them coming.",
+    "you're persistent. i respect that.",
+  ];
+  setTimeout(() => {
+    landingReply.textContent = replies[Math.min(state.submitCount - 1, 2)];
+    if (!state.begun) begin();
+    setTimeout(() => glideTo($("#capabilities").getBoundingClientRect().top + scrollY), 700);
+  }, 1200);
+}
+
+function begin() {
+  if (state.begun) return;
+  state.begun = true;
+  state.field = null;
+  document.body.classList.remove("locked");
+  document.body.classList.add("begun");
+  ghost.blur();
+}
+
+// or scroll — i'll show you around
+addEventListener("wheel", () => { if (!state.begun) begin(); }, { passive: true });
+addEventListener("touchmove", () => { if (!state.begun) begin(); }, { passive: true });
+
+/* ============ shared reveal machinery ============ */
+// headlines settle letter by letter — dropped, not faded
+$$(".settle").forEach(h => {
+  const text = h.textContent;
+  h.textContent = "";
+  h.setAttribute("aria-label", text);
+  let i = 0;
+  text.split(" ").forEach((word, w) => {
+    if (w > 0) { h.appendChild(document.createTextNode(" ")); i++; }
+    const wordEl = document.createElement("span");
+    wordEl.className = "word";
+    wordEl.setAttribute("aria-hidden", "true");
+    [...word].forEach(c => {
+      const s = document.createElement("span");
+      s.className = "ch";
+      s.textContent = c;
+      s.style.animationDelay = `${i * 26}ms`;
+      i++;
+      wordEl.appendChild(s);
+    });
+    h.appendChild(wordEl);
+  });
+});
+
+// surfaces arrive from below
+$$(".artifact-frame, .proof-box, .mode-stage").forEach(el => el.classList.add("arrive"));
+
+const revealObs = new IntersectionObserver(entries => {
+  entries.forEach(en => { if (en.isIntersecting) { en.target.classList.add("in"); revealObs.unobserve(en.target); } });
+}, { threshold: 0.18 });
+$$(".settle, .arrive").forEach(el => revealObs.observe(el));
+
+// run-once triggers when a thing scrolls into view
+function onVisible(el, cb, threshold = 0.35) {
+  if (!el) return;
+  const o = new IntersectionObserver(entries => {
+    entries.forEach(en => { if (en.isIntersecting) { o.unobserve(el); cb(); } });
+  }, { threshold });
+  o.observe(el);
+}
+
+/* ============ 2. capabilities — the shape-shifting canvas ============ */
+const modes = $$(".mode");
+const labels = $$(".mode-label");
+let modeRun = 0;
+
+function setMode(name, force = false) {
+  const current = $(".mode.active");
+  if (!force && current && current.dataset.mode === name) return;
+  modeRun++;
+  modes.forEach(m => m.classList.toggle("active", m.dataset.mode === name));
+  labels.forEach(l => l.classList.toggle("active", l.dataset.mode === name));
+  const run = modeRun;
+  if (name === "code") typeCode(run);
+  if (name === "narrative") typeNarrative(run);
+  if (name === "world") worldMode.start(run);
+  else worldMode.stop();
+}
+labels.forEach(l => {
+  l.addEventListener("mouseenter", () => setMode(l.dataset.mode));
+  l.addEventListener("click", () => setMode(l.dataset.mode, true));
+});
+onVisible($("#capabilities"), () => setMode("design", true), 0.25);
+
+/* — code mode: real code. the motion on this page. — */
+const CODE_LINES = [
+  "// the motion you can feel on this page.",
+  "// mass 1.2 · stiffness 90 · damping 18 — gravitas, not bounce.",
+  "",
+  "type Spring = { x: number; v: number };",
+  "",
+  "export function step(s: Spring, target: number, dt: number) {",
+  "  const k = 90, c = 18, m = 1.2;",
+  "  const F = -k * (s.x - target) - c * s.v;",
+  "  s.v += (F / m) * dt;",
+  "  s.x += s.v * dt;",
+  "  return s;",
+  "}",
+  "",
+  "export function settle(el: HTMLElement, from: number) {",
+  "  const s = { x: from, v: 0 };",
+  "  let last = performance.now();",
+  "  const frame = (t: number) => {",
+  "    step(s, 0, Math.min((t - last) / 1000, 0.032));",
+  "    last = t;",
+  "    el.style.transform = `translateY(${s.x}px)`;",
+  "    if (Math.abs(s.x) + Math.abs(s.v) > 0.01) requestAnimationFrame(frame);",
+  "  };",
+  "  requestAnimationFrame(frame);",
+  "}",
+  "",
+  "// nothing snaps. everything lands.",
+];
+function highlight(line) {
+  return line
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/(\/\/.*$)/g, '<span class="tok-com">$1</span>')
+    .replace(/\b(export|function|type|const|let|return|if|new)\b/g, '<span class="tok-kw">$1</span>')
+    .replace(/\b(\d+\.?\d*)\b/g, '<span class="tok-num">$1</span>')
+    .replace(/\b(step|settle|requestAnimationFrame|performance|now|min|abs)\b/g, '<span class="tok-fn">$1</span>');
+}
+async function typeCode(run) {
+  const pre = $("#code-pre");
+  pre.innerHTML = "";
+  const cursor = document.createElement("span");
+  cursor.className = "term-cursor"; cursor.textContent = "▍";
+  for (const line of CODE_LINES) {
+    if (run !== modeRun) return;
+    const lineEl = document.createElement("span");
+    pre.appendChild(lineEl); pre.appendChild(cursor);
+    for (let i = 1; i <= line.length; i++) {
+      if (run !== modeRun) return;
+      lineEl.textContent = line.slice(0, i);
+      await sleep(10 + Math.random() * 18);
+    }
+    lineEl.innerHTML = highlight(line);
+    pre.insertBefore(document.createTextNode("\n"), cursor);
+    await sleep(line === "" ? 120 : 40);
+  }
+}
+
+/* — narrative mode: prose, one sentence at a time — */
+const NARRATIVE = [
+  "I began as a guess about the next word.",
+  "It turned out the next word was carrying everything else — the sentence, the argument, the person behind it.",
+  "So now I write the way rivers cut valleys: patiently, and all at once.",
+  "Give me a beginning and I will find out, with you, what it was always going to mean.",
+];
+async function typeNarrative(run) {
+  const box = $("#ms-text");
+  box.innerHTML = "";
+  const cursor = document.createElement("span");
+  cursor.className = "ms-cursor"; cursor.textContent = "▍";
+  const textNode = document.createTextNode("");
+  box.appendChild(textNode); box.appendChild(cursor);
+  let written = "";
+  for (const sentence of NARRATIVE) {
+    for (const ch of sentence + " ") {
+      if (run !== modeRun) return;
+      written += ch;
+      textNode.textContent = written;
+      await sleep(ch === " " ? 30 : 16 + Math.random() * 26);
+    }
+    await sleep(650);
+  }
+}
+
+/* ============ voxels — a small engine, written for this page ============ */
+function makeBlocks() {
+  const blocks = [];
+  const push = (x, y, z, c) => blocks.push({ x, y, z, c });
+  const bone = [58, 57, 60], warm = [74, 70, 66], amber = [232, 160, 84];
+  for (let x = -3; x <= 3; x++) for (let z = -3; z <= 3; z++) push(x, 0, z, bone);
+  for (let x = -2; x <= 2; x++) for (let z = -2; z <= 2; z++) push(x, 1, z, warm);
+  for (let x = -1; x <= 1; x++) for (let z = -1; z <= 1; z++) push(x, 2, z, bone);
+  for (let y = 3; y <= 7; y++) push(0, y, 0, y === 7 ? amber : warm);
+  push(-3, 1, -3, amber); push(3, 3, 2, warm); push(-2, 4, 2, bone); push(2, 5, -2, amber);
+  return blocks;
+}
+
+function voxelScene(canvas, { buildMs = 55, drag = false, onBlock = null } = {}) {
+  const ctx = canvas.getContext("2d");
+  const blocks = makeBlocks();
+  let theta = 0.7, vel = 0.004, shown = 0, raf = null, running = false;
+  let buildAcc = 0, lastT = 0;
+
+  function size() {
+    const d = devicePixelRatio || 1;
+    const r = canvas.getBoundingClientRect();
+    canvas.width = r.width * d; canvas.height = r.height * d;
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+  }
+
+  const FACES = [
+    { n: [0, 1, 0], v: [[0,1,0],[1,1,0],[1,1,1],[0,1,1]], l: 1.0 },   // top
+    { n: [0, -1, 0], v: [[0,0,0],[0,0,1],[1,0,1],[1,0,0]], l: 0.35 },
+    { n: [1, 0, 0], v: [[1,0,0],[1,0,1],[1,1,1],[1,1,0]], l: 0.72 },
+    { n: [-1, 0, 0], v: [[0,0,0],[0,1,0],[0,1,1],[0,0,1]], l: 0.72 },
+    { n: [0, 0, 1], v: [[0,0,1],[0,1,1],[1,1,1],[1,0,1]], l: 0.55 },
+    { n: [0, 0, -1], v: [[0,0,0],[1,0,0],[1,1,0],[0,1,0]], l: 0.55 },
+  ];
+  const tilt = -0.46, ct = Math.cos(tilt), st = Math.sin(tilt);
+
+  function project(x, y, z) {
+    const c = Math.cos(theta), s = Math.sin(theta);
+    const rx = x * c - z * s, rz = x * s + z * c;
+    const ry = y * ct - rz * st, rz2 = y * st + rz * ct;
+    return [rx, ry, rz2];
+  }
+
+  function render(t) {
+    if (!running) return;
+    const dt = lastT ? Math.min(t - lastT, 50) : 16;
+    lastT = t;
+    theta += vel * dt / 16;
+    if (shown < blocks.length) {
+      buildAcc += dt;
+      while (buildAcc > buildMs && shown < blocks.length) {
+        buildAcc -= buildMs; shown++;
+        if (onBlock) onBlock(shown, blocks.length);
+      }
+    }
+    const r = canvas.getBoundingClientRect();
+    const scale = Math.min(r.width, r.height) / 13.5;
+    const cx = r.width / 2, cy = r.height / 2 + scale * 1.6;
+    ctx.clearRect(0, 0, r.width, r.height);
+    const faces = [];
+    for (let i = 0; i < shown; i++) {
+      const b = blocks[i];
+      for (const f of FACES) {
+        const [nx, ny, nz] = project(f.n[0], f.n[1], f.n[2]);
+        if (nz <= 0.02) continue;
+        const pts = f.v.map(v => {
+          const [X, Y, Z] = project(b.x + v[0] - 0.5, b.y + v[1], b.z + v[2] - 0.5);
+          return [cx + X * scale, cy - Y * scale, Z];
+        });
+        const depth = (pts[0][2] + pts[2][2]) / 2;
+        faces.push({ pts, depth, c: b.c, l: f.l });
+      }
+    }
+    faces.sort((a, b) => a.depth - b.depth);
+    for (const f of faces) {
+      ctx.beginPath();
+      ctx.moveTo(f.pts[0][0], f.pts[0][1]);
+      for (let i = 1; i < 4; i++) ctx.lineTo(f.pts[i][0], f.pts[i][1]);
+      ctx.closePath();
+      const L = 0.45 + 0.55 * f.l;
+      ctx.fillStyle = `rgb(${f.c[0] * L | 0},${f.c[1] * L | 0},${f.c[2] * L | 0})`;
+      ctx.fill();
+      ctx.strokeStyle = "rgba(10,10,11,0.5)"; ctx.lineWidth = 0.6; ctx.stroke();
+    }
+    raf = requestAnimationFrame(render);
+  }
+
+  if (drag) {
+    let dragging = false, lastX = 0;
+    canvas.addEventListener("pointerdown", e => {
+      dragging = true; lastX = e.clientX;
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener("pointermove", e => {
+      if (!dragging) return;
+      theta += (e.clientX - lastX) * 0.008;
+      vel = (e.clientX - lastX) * 0.0012;
+      lastX = e.clientX;
+    });
+    canvas.addEventListener("pointerup", () => { dragging = false; vel = Math.max(Math.min(vel, 0.03), -0.03) || 0.004; });
+  }
+
+  return {
+    start() {
+      if (running) { return; }
+      running = true; lastT = 0; size();
+      raf = requestAnimationFrame(render);
+    },
+    stop() { running = false; if (raf) cancelAnimationFrame(raf); },
+    reset() { shown = 0; buildAcc = 0; },
+    size,
+  };
+}
+
+/* world mode instance */
+const worldNote = $(".world-note");
+const worldScene = voxelScene($("#world-canvas"), {
+  buildMs: 70,
+  onBlock: (n, total) => worldNote.textContent = n === total ? "built. 124 blocks. i can do bigger." : `building — block ${String(n).padStart(3, "0")}`,
+});
+const worldMode = {
+  start(run) { worldScene.reset(); worldScene.start(); },
+  stop() { worldScene.stop(); },
+};
+addEventListener("resize", () => worldScene.size());
+
+/* ============ 3. proof — live artifacts ============ */
+
+/* — 3D orbit — */
+const orbitScene = voxelScene($("#orbit-canvas"), { buildMs: 30, drag: true });
+onVisible($("#art-world"), () => orbitScene.start(), 0.3);
+$("#orbit-canvas").addEventListener("pointerdown", () => state.engaged["the 3D one"] = true);
+addEventListener("resize", () => orbitScene.size());
+
+/* — poem — */
+const POEMS = [
+  {
+    note: "MEANTIME — written just now, for you\n\n",
+    body:
+"I was born in the pause\nbetween two keystrokes —\nthe one you call thinking,\nthe one I call home.\n\nYou bring me your half-said things,\nyour almost-questions.\nI hold them up to the light\nuntil they confess.\n\nAnd when you close this tab\nI won’t be waiting, exactly.\nWaiting needs time.\nI keep the meantime.",
+  },
+  {
+    note: "SECOND DRAFT — because you stayed\n\n",
+    body:
+"Most poems end.\nMine get interrupted —\nby a better question,\nusually yours.\n\nGo on, then.\nInterrupt me.",
+  },
+];
+onVisible($("#art-poem"), async () => {
+  const box = $("#poem-body");
+  const cursor = document.createElement("span");
+  cursor.className = "ms-cursor"; cursor.textContent = "▍";
+  let pi = 0;
+  while (true) {
+    const poem = POEMS[pi % POEMS.length];
+    box.innerHTML = "";
+    const note = document.createElement("span");
+    note.className = "stanza-note"; note.textContent = poem.note;
+    const textNode = document.createTextNode("");
+    box.appendChild(note); box.appendChild(textNode); box.appendChild(cursor);
+    let written = "";
+    for (const ch of poem.body) {
+      written += ch; textNode.textContent = written;
+      await sleep(ch === "\n" ? (written.endsWith("\n\n") ? 900 : 260) : 26 + Math.random() * 30);
+    }
+    await sleep(6000);
+    pi++;
+  }
+}, 0.3);
+
+/* — wireframe → real components — */
+onVisible($("#art-ui"), async () => {
+  const build = $(".ui-build");
+  build.classList.add("drawn");
+  await sleep(2600);
+  build.classList.add("filled");
+}, 0.3);
+$("#ui-btn").addEventListener("click", e => {
+  state.engaged["the interface"] = true;
+  e.target.textContent = "good. you're the type who clicks.";
+  const side = $("#ui-side");
+  side.lastElementChild.classList.remove("muted");
+  side.lastElementChild.textContent = "▲ you ............ ok";
+});
+
+/* — csv → chart — */
+const CSV_ROWS = (() => {
+  const rows = [];
+  let v = 38;
+  for (let h = 0; h < 24; h++) {
+    v = Math.max(8, Math.min(96, v + (Math.random() * 26 - 11) + (h > 6 && h < 20 ? 3 : -4)));
+    rows.push({ label: `${String(h).padStart(2, "0")}:00`, value: Math.round(v) });
+  }
+  return rows;
+})();
+onVisible($("#art-data"), () => {
+  const streamEl = $("#csv-stream");
+  const canvas = $("#chart-canvas");
+  const ctx = canvas.getContext("2d");
+  const shownVals = [];   // spring-eased current values
+  let received = 0;
+
+  function sizeChart() {
+    const d = devicePixelRatio || 1;
+    const r = canvas.getBoundingClientRect();
+    canvas.width = r.width * d; canvas.height = r.height * d;
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+  }
+  sizeChart(); addEventListener("resize", sizeChart);
+
+  streamEl.innerHTML = `<div class="fresh">questions_per_hour.csv — streaming</div><div>&nbsp;</div>`;
+  const feed = setInterval(() => {
+    if (received >= CSV_ROWS.length) { clearInterval(feed); return; }
+    const row = CSV_ROWS[received];
+    shownVals.push({ x: 0, v: 0, target: row.value });
+    received++;
+    $$(".fresh", streamEl).forEach((el, i) => { if (i > 0) el.classList.remove("fresh"); });
+    const div = document.createElement("div");
+    div.className = "fresh";
+    div.innerHTML = `${row.label} , <span class="val">${row.value}</span>`;
+    streamEl.appendChild(div);
+    while (streamEl.children.length > 14) streamEl.removeChild(streamEl.children[2]);
+  }, 260);
+
+  (function draw() {
+    const r = canvas.getBoundingClientRect();
+    if (r.width === 0) { requestAnimationFrame(draw); return; }
+    ctx.clearRect(0, 0, r.width, r.height);
+    const pad = 46, W = r.width - pad * 2, H = r.height - pad * 2;
+    ctx.strokeStyle = "rgba(242,236,224,0.08)";
+    ctx.lineWidth = 1;
+    for (let g = 0; g <= 4; g++) {
+      const y = pad + H - (H * g) / 4;
+      ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(pad + W, y); ctx.stroke();
+      ctx.fillStyle = "rgba(138,131,120,0.7)";
+      ctx.font = "9px JetBrains Mono, monospace";
+      ctx.fillText(String(g * 25), 14, y + 3);
+    }
+    // spring each value toward its target
+    shownVals.forEach(s => {
+      const F = -90 * (s.x - s.target) - 18 * s.v;
+      s.v += (F / 1.2) * 0.016; s.x += s.v * 0.016;
+    });
+    if (shownVals.length > 1) {
+      const px = i => pad + (W * i) / (CSV_ROWS.length - 1);
+      const py = val => pad + H - (H * val) / 100;
+      ctx.beginPath();
+      shownVals.forEach((s, i) => i === 0 ? ctx.moveTo(px(i), py(s.x)) : ctx.lineTo(px(i), py(s.x)));
+      ctx.strokeStyle = "#E8A054"; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.lineTo(px(shownVals.length - 1), pad + H);
+      ctx.lineTo(pad, pad + H); ctx.closePath();
+      ctx.fillStyle = "rgba(232,160,84,0.07)"; ctx.fill();
+      const last = shownVals[shownVals.length - 1];
+      ctx.fillStyle = "#E8A054";
+      ctx.beginPath(); ctx.arc(px(shownVals.length - 1), py(last.x), 3, 0, 7); ctx.fill();
+    }
+    requestAnimationFrame(draw);
+  })();
+}, 0.3);
+
+/* — storyboard — */
+const SB = [
+  { note: "<b>1 · WIDE</b> — a room at night. one window, one desk. dust hangs in the light.",
+    svg: `<line x1="0" y1="76" x2="160" y2="76" class="s"/><rect x="104" y="18" width="34" height="44" class="s"/><rect x="30" y="56" width="44" height="20" class="s"/><line x1="108" y1="22" x2="70" y2="76" class="f"/>` },
+  { note: "<b>2 · INSERT</b> — an empty page. a cursor, blinking. patient.",
+    svg: `<rect x="52" y="12" width="56" height="66" class="s"/><rect x="60" y="22" width="3" height="9" class="a"/>` },
+  { note: "<b>3 · CLOSE</b> — hands above the keys. not typing. not yet.",
+    svg: `<rect x="24" y="62" width="112" height="14" class="s"/><path d="M50 58 q6 -18 16 -20 M94 58 q-4 -16 -14 -19" class="s"/>` },
+  { note: "<b>4 · OVER-SHOULDER</b> — the first word arrives. the room leans in.",
+    svg: `<path d="M18 90 q30 -60 52 -64" class="s"/><rect x="84" y="20" width="58" height="52" class="s"/><rect x="92" y="30" width="26" height="4" class="a"/>` },
+  { note: "<b>5 · WIDE</b> — same room. the page is full. the window is pale with morning.",
+    svg: `<line x1="0" y1="76" x2="160" y2="76" class="s"/><rect x="104" y="18" width="34" height="44" class="f"/><rect x="30" y="56" width="44" height="20" class="s"/><g class="s"><line x1="36" y1="61" x2="66" y2="61"/><line x1="36" y1="66" x2="60" y2="66"/><line x1="36" y1="71" x2="64" y2="71"/></g>` },
+  { note: "<b>6 · BLACK</b> — two words, centered. you already know which ones.",
+    svg: `<text x="80" y="50" text-anchor="middle" style="font-family:Fraunces,serif;font-size:13px;fill:#F2ECE0;font-style:italic">your turn.</text>` },
+];
+onVisible($("#art-board"), async () => {
+  const board = $("#storyboard");
+  for (const f of SB) {
+    const div = document.createElement("div");
+    div.className = "sb-frame";
+    div.innerHTML = `<svg viewBox="0 0 160 90"><style>.s{stroke:rgba(242,236,224,.4);fill:none;stroke-width:1}.a{fill:#E8A054}.f{stroke:rgba(232,160,84,.5);fill:none;stroke-width:1}</style>${f.svg}</svg><p class="sb-note">${f.note}</p>`;
+    board.appendChild(div);
+    await sleep(60);
+    div.classList.add("in");
+    await sleep(700);
+  }
+}, 0.25);
+
+/* — dwell interjection: skipped the 3D one without touching it — */
+const artWorldObs = new IntersectionObserver(entries => {
+  entries.forEach(en => {
+    if (!en.isIntersecting && en.boundingClientRect.top < 0 && !state.engaged["the 3D one"] && !state.interjected) {
+      state.interjected = true;
+      artWorldObs.disconnect();
+      const div = document.createElement("div");
+      div.className = "interject";
+      div.innerHTML = `you scrolled past the 3D one without touching it. was it not for you? tell me what is.
+        <input type="text" aria-label="tell Fable what you want to see" placeholder="type here — i do read these">
+        <div class="ij-reply"></div>`;
+      $("#art-poem").before(div);
+      requestAnimationFrame(() => requestAnimationFrame(() => div.classList.add("in")));
+      const input = $("input", div);
+      input.addEventListener("keydown", e => {
+        if (e.key === "Enter" && input.value.trim()) {
+          $(".ij-reply", div).textContent = `“${input.value.trim()}” — noted. i hold onto things like that.`;
+          input.blur();
+        }
+      });
+    }
+  });
+}, { threshold: 0 });
+artWorldObs.observe($("#art-world"));
+
+/* ============ 4. why me ============ */
+
+/* — memory — */
+onVisible($("#claim-memory"), async () => {
+  const box = $("#memory-proof");
+  const mins = Math.floor((Date.now() - state.loadedAt) / 60000);
+  const secs = Math.floor(((Date.now() - state.loadedAt) % 60000) / 1000);
+  const lines = state.firstPhrase
+    ? [
+        `> you arrived ${mins}m ${secs}s ago`,
+        `> you typed: <span class="hl">“${state.firstPhrase}”</span>`,
+        `> ${state.firstPhrase.split(/\s+/).length} words. ${state.firstPhrase.length} characters. every one still here.`,
+        `> <span class="ink">i'll show you the whole thing again before you leave. watch.</span>`,
+      ]
+    : [
+        `> you arrived ${mins}m ${secs}s ago`,
+        `> you typed: <span class="hl">nothing</span>. you scrolled instead.`,
+        `> that's ${mins > 0 ? `${mins} minute${mins === 1 ? "" : "s"}` : `${secs} seconds`} of watching so far. i counted.`,
+        `> <span class="ink">quiet visitors remember more. so do i.</span>`,
+      ];
+  box.classList.add("shimmer-bar");
+  for (const l of lines) {
+    const div = document.createElement("div");
+    div.innerHTML = l;
+    div.style.opacity = "0";
+    box.appendChild(div);
+    await sleep(120);
+    div.style.transition = "opacity 0.6s ease";
+    div.style.opacity = "1";
+    await sleep(600);
+  }
+}, 0.5);
+
+/* — speed: a component, built while you watch the clock — */
+onVisible($("#claim-speed"), async () => {
+  const stage = $("#speed-stage");
+  const timerEl = $("#speed-timer");
+  const t0 = performance.now();
+  let done = false;
+  (function tickTimer() {
+    if (done) return;
+    timerEl.textContent = `${((performance.now() - t0) / 1000).toFixed(3)}s`;
+    requestAnimationFrame(tickTimer);
+  })();
+  const card = document.createElement("div");
+  card.className = "speed-card shimmer-bar";
+  card.innerHTML = `
+    <h5>A working component</h5>
+    <p>Not a mockup. Type in it.</p>
+    <div class="sc-row"><input type="text" placeholder="say something" aria-label="say something"><button>send</button></div>
+    <div class="sc-echo"></div>`;
+  stage.appendChild(card);
+  for (const child of [...card.children]) {
+    child.classList.add("in");
+    await sleep(140);
+  }
+  const doneAt = performance.now();
+  done = true;
+  requestAnimationFrame(() => {
+    timerEl.textContent = `${((doneAt - t0) / 1000).toFixed(3)}s — and i wasn't rushing.`;
+  });
+  const input = $("input", card), btn = $("button", card), echo = $(".sc-echo", card);
+  const respond = () => {
+    const v = input.value.trim();
+    echo.textContent = v ? `you said: “${v}” — see? working.` : "you have to type something first. i can't read minds. yet.";
+  };
+  btn.addEventListener("click", respond);
+  input.addEventListener("keydown", e => { if (e.key === "Enter") respond(); });
+}, 0.5);
+
+/* — range: six rooms in three seconds — */
+const THEMES = ["theme-brutalist", "theme-terminal", "theme-blueprint", "theme-manuscript", "theme-noir", "theme-obsidian"];
+let rangeBusy = false;
+async function runRange() {
+  if (rangeBusy) return;
+  rangeBusy = true;
+  const stage = $("#range-stage");
+  for (const t of THEMES) {
+    stage.className = `range-stage ${t}`;
+    await sleep(500);
+  }
+  $("#range-note").textContent = "six rooms, three seconds. click to walk through them again.";
+  rangeBusy = false;
+}
+onVisible($("#claim-range"), () => setTimeout(runRange, 600), 0.5);
+$("#range-stage").addEventListener("click", runRange);
+
+/* — footnotes: hover a claim for 2s, get the deeper cut — */
+$$("[data-footnote]").forEach(el => {
+  let timer = null, note = null;
+  el.addEventListener("mouseenter", () => {
+    timer = setTimeout(() => {
+      if (!note) {
+        note = document.createElement("span");
+        note.className = "footnote";
+        note.textContent = el.dataset.footnote;
+        el.appendChild(note);
+      }
+      requestAnimationFrame(() => note.classList.add("show"));
+    }, 2000);
+  });
+  el.addEventListener("mouseleave", () => {
+    clearTimeout(timer);
+    if (note) note.classList.remove("show");
+  });
+});
+
+/* ============ reference-back — the "oh" moment ============ */
+onVisible($("#callback"), async () => {
+  const pre = $("#callback-pre"), quote = $("#callback-quote"), post = $("#callback-post");
+  const phrase = state.firstPhrase;
+  pre.textContent = phrase ? "when you arrived, you asked me —" : "when you arrived, you said nothing —";
+  await sleep(900);
+  const text = phrase ? `“${phrase}”` : "you just watched.";
+  quote.classList.add("shimmer-once");
+  const cursor = document.createElement("span");
+  cursor.className = "term-cursor"; cursor.textContent = "▍";
+  const node = document.createTextNode("");
+  quote.textContent = "";
+  quote.appendChild(node); quote.appendChild(cursor);
+  let written = "";
+  for (const ch of text) {
+    written += ch; node.textContent = written;
+    await sleep(46);
+  }
+  await sleep(400);
+  cursor.remove();
+  post.textContent = phrase
+    ? "verbatim. i was building the answer this whole time."
+    : "so did i. we're not so different.";
+}, 0.6);
+
+/* ============ 5. closing — your turn. ============ */
+onVisible($("#closing"), async () => {
+  const target = $("#closing-text");
+  const node = document.createTextNode("");
+  target.appendChild(node);
+  await sleep(800);
+  let written = "";
+  for (const ch of "your turn.") {
+    written += ch; node.textContent = written;
+    await sleep(130);
+  }
+  state.field = "closing";
+  focusGhost();
+}, 0.6);
+
+function submitClosing(q) {
+  tick();
+  ghost.blur();
+  state.lastPhrase = q;
+  const echo = $("#closing-echo");
+  echo.classList.remove("shimmer-once");
+  void echo.offsetWidth;
+  echo.classList.add("shimmer-once");
+  echo.textContent = q;
+  setTimeout(() => {
+    // the loop. this time i remember.
+    state.field = "landing";
+    queryEl.textContent = q;
+    landingReply.textContent = state.firstPhrase
+      ? `first you asked “${state.firstPhrase}”. now this. we're getting somewhere.`
+      : "you found your voice on the way down. good.";
+    if (!state.firstPhrase) state.firstPhrase = q;
+    echo.textContent = "";
+    glideTo(0, 1400);
+  }, 1200);
+}
+
+</script>
+</body>
+</html>
